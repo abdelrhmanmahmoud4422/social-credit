@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>قاموس الصيني الاحترافي</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary-blue: #6366f1;
+            --sky-bg: #f0f7ff;
+            --text-main: #1e293b;
+            --success-green: #4ade80;
+        }
+
+        body {
+            margin: 0;
+            font-family: 'Cairo', sans-serif;
+            color: var(--text-main);
+            background: linear-gradient(180deg, var(--sky-bg) 0%, #ffffff 100%);
+            background-attachment: fixed;
+            min-height: 100vh;
+        }
+
+        /* شاشة التفعيل لإصلاح الصوت */
+        #overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--primary-blue); z-index: 1000;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            color: white; cursor: pointer; text-align: center;
+        }
+
+        header { padding: 4rem 1rem 2rem; text-align: center; }
+        h1 { font-size: 2.5rem; font-weight: 700; color: #0f172a; }
+
+        .search-wrapper { max-width: 500px; margin: 2rem auto; position: relative; }
+        #searchInput {
+            width: 100%; padding: 16px 25px; border-radius: 12px;
+            border: 1px solid rgba(0,0,0,0.05); box-shadow: 0 4px 20px rgba(0,0,0,0.03);
+            font-size: 1rem; outline: none; font-family: inherit;
+        }
+
+        .container {
+            max-width: 1100px; margin: 0 auto; padding: 0 20px 20px;
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 15px;
+        }
+
+        .word-card {
+            background: white; padding: 20px; border-radius: 16px;
+            display: flex; justify-content: space-between; align-items: center;
+            border: 1px solid rgba(0,0,0,0.03); opacity: 0; transform: translateY(20px);
+            transition: all 0.5s ease-out;
+        }
+
+        .word-card.visible { opacity: 1; transform: translateY(0); }
+        .zh-text { color: var(--primary-blue); font-size: 1.2rem; font-weight: bold; }
+
+        .btn-play {
+            background: #f1f5f9; border: none; width: 44px; height: 44px;
+            border-radius: 50%; cursor: pointer; transition: 0.3s;
+            display: flex; align-items: center; justify-content: center; font-size: 1.2rem;
+        }
+        .btn-play:hover { background: var(--primary-blue); color: white; }
+
+        #creditContainer {
+            text-align: center; padding: 5rem 1rem; opacity: 0; transform: scale(0.9);
+            transition: all 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            max-width: 600px; margin: 0 auto;
+        }
+        #creditContainer.show-credit { opacity: 1; transform: scale(1); }
+        #creditImage { max-width: 100%; border-radius: 15px; border: 5px solid var(--success-green); }
+    </style>
+</head>
+<body>
+
+<div id="overlay" onclick="startApp()">
+    <h1>🇨🇳 قاموس اللغة الصينية</h1>
+    <p>اضغط للبدء وتفعيل جميع الأصوات</p>
+</div>
+
+<audio id="audioBigBoy" src="ringing.mp3"></audio>
+<audio id="audioMeme" src="Chinese Meme Ringtone Download.mp3"></audio>
+
+<header>
+    <h1>📚 قاموس المنهج الصيني</h1>
+    <p style="color: #64748b;">150 كلمة أساسية مع النطق </p>
+    <div class="search-wrapper">
+        <input type="text" id="searchInput" placeholder="ابحث عن كلمة...">
+    </div>
+</header>
+
+<div class="container" id="grid"></div>
+
+<div id="creditContainer">
+    <img src="my-first-meme-restoration-social-credits-this-probably-has-v0-nzxcf6vxle081.webp" id="creditImage">
+    <div style="margin-top:1.5rem; color:#166534; font-weight:800; font-size:1.8rem;">+15 Social Credit! 🫡</div>
+</div>
+
+<script>
+const dictionary = [
+    ["حب", "爱"], ["ثمانية", "八"], ["أب", "爸爸"], ["كوب", "杯子"], ["بكين", "北京"],
+    ["كتاب", "本"], ["لا", "不"], ["طعام", "菜"], ["شاي", "茶"], ["يأكل", "吃"],
+    ["يخرج", "出"], ["يلبس", "穿"], ["يضرب", "打"], ["كبير", "大"], ["أداة ربط", "的"],
+    ["نقطة", "点"], ["كمبيوتر", "电脑"], ["هاتف", "电话"], ["فيلم", "电影"], ["شيء", "东西"],
+    ["كل", "都"], ["يقرأ", "读"], ["صحيح", "对"], ["كثير", "多"], ["ابن", "儿子"],
+    ["اثنان", "二"], ["يرسل", "发"], ["أرز", "饭"], ["منزل", "房子"], ["طائرة", "飞机"],
+    ["دقيقة", "分钟"], ["طويل", "高"], ["يخبر", "告诉"], ["أخ كبير", "哥哥"], ["يعطي", "给"],
+    ["أتوبيس", "公共汽车"], ["عمل", "工作"], ["كلب", "狗"], ["صيني", "汉语"], ["جيد", "好"],
+    ["يشرب", "喝"], ["جدا", "很"], ["خلف", "后面"], ["يعود", "回"], ["يستطيع", "会"],
+    ["قطار", "火车"], ["كم", "几"], ["بيت", "家"], ["يُسمى", "叫"], ["اليوم", "今天"],
+    ["تسعة", "九"], ["يفتح", "开"], ["يرى", "看"], ["امتحان", "考试"], ["يمكن", "可以"],
+    ["حصة", "课"], ["يأتي", "来"], ["معلم", "老师"], ["تم", "了"], ["بارد", "冷"],
+    ["داخل", "里"], ["اثنان", "两"], ["صفر", "零"], ["ستة", "六"], ["أم", "妈妈"],
+    ["يشتري", "买"], ["قطة", "猫"], ["لم", "没"], ["لا يوجد", "没有"], ["كل", "每"],
+    ["جميل", "美"], ["أخت صغيرة", "妹妹"], ["باب", "门"], ["أرز", "米饭"], ["غدا", "明天"],
+    ["اسم", "名字"], ["أي", "哪"], ["ذلك", "那"], ["أداة سؤال", "呢"], ["يستطيع", "能"],
+    ["أنت", "你"], ["سنة", "年"], ["ابنة", "女儿"], ["صديق", "朋友"], ["جميل", "漂亮"],
+    ["تفاح", "苹果"], ["سبعة", "七"], ["مال", "钱"], ["أمام", "前面"], ["من فضلك", "请"],
+    ["يذهب", "去"], ["حار", "热"], ["شخص", "人"], ["يعرف", "认识"], ["يوم", "日"],
+    ["ثلاثة", "三"], ["متجر", "商店"], ["فوق", "上"], ["صباح", "上午"], ["قليل", "少"],
+    ["من", "谁"], ["ماذا", "什么"], ["عشرة", "十"], ["وقت", "时候"], ["يكون", "是"],
+    ["كتاب", "书"], ["ماء", "水"], ["ينام", "睡觉"], ["يقول", "说"], ["أربعة", "四"],
+    ["عمر", "岁"], ["هو", "他"], ["هي", "她"], ["جدا", "太"], ["طقس", "天气"],
+    ["يسمع", "听"], ["زميل", "同学"], ["ألو", "喂"], ["أنا", "我"], ["نحن", "我们"],
+    ["خمسة", "五"], ["يحب", "喜欢"], ["تحت", "下"], ["مساء", "下午"], ["تمطر", "下雨"],
+    ["سيد", "先生"], ["الآن", "现在"], ["يفكر", "想"], ["صغير", "小"], ["آنسة", "小姐"],
+    ["يكتب", "写"], ["شكرا", "谢谢"], ["أسبوع", "星期"], ["يدرس", "学习"], ["مدرسة", "学校"],
+    ["واحد", "一"], ["طبيب", "医生"], ["ملابس", "衣服"], ["يوجد", "有"], ["شهر", "月"],
+    ["في", "在"], ["وداعا", "再见"], ["كيف", "怎么"], ["هذا", "这"], ["الصين", "中国"],
+    ["ظهر", "中午"], ["يسكن", "住"], ["طاولة", "桌子"], ["حرف", "字"], ["يمشي", "走"]
+];
+
+const audioBigBoy = document.getElementById('audioBigBoy');
+const audioMeme = document.getElementById('audioMeme');
+
+function startApp() {
+    document.getElementById('overlay').style.display = 'none';
+    audioBigBoy.play();
+    speak("你好"); // تفعيل محرك الكلام
+}
+
+function speak(text) {
+    window.speechSynthesis.cancel();
+    const msg = new SpeechSynthesisUtterance(text);
+    msg.lang = 'zh-CN';
+    window.speechSynthesis.speak(msg);
+}
+
+const cardObserver = new IntersectionObserver((entries) => {
+    entries.forEach(entry => { if (entry.isIntersecting) entry.target.classList.add('visible'); });
+}, { threshold: 0.1 });
+
+const creditObserver = new IntersectionObserver((entries) => {
+    if(entries[0].isIntersecting) {
+        entries[0].target.classList.add('show-credit');
+        audioMeme.play();
+    }
+}, { threshold: 0.5 });
+
+function render(filter = '') {
+    const grid = document.getElementById('grid');
+    grid.innerHTML = '';
+    dictionary.filter(i => i[0].includes(filter) || i[1].includes(filter)).forEach(i => {
+        const card = document.createElement('div');
+        card.className = 'word-card';
+        card.innerHTML = `<div><span style="font-weight:700">${i[0]}</span><br><span class="zh-text">${i[1]}</span></div>
+                          <button class="btn-play" onclick="speak('${i[1]}')">🔊</button>`;
+        grid.appendChild(card);
+        cardObserver.observe(card);
+    });
+}
+
+document.getElementById('searchInput').addEventListener('input', (e) => render(e.target.value));
+render();
+creditObserver.observe(document.getElementById('creditContainer'));
+</script>
+</body>
+</html>
